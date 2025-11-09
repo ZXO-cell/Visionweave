@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model bestellung {
+  PK_Bestellung_ID Int               @id @default(autoincrement())
+  FK_Warenkorb_ID  Int
+  Status           bestellung_Status
+  Bestelldatum     DateTime          @db.DateTime(0)
+  Lieferadresse    String            @db.VarChar(255)
+  Lieferdatum      DateTime          @db.DateTime(0)
+  Gesamtpreis      Decimal           @db.Decimal(7, 2)
+  ZahlungsID       String            @unique(map: "ZahlungsID") @db.VarChar(255)
+  warenkorb        warenkorb         @relation(fields: [FK_Warenkorb_ID], references: [PK_Warenkorb_ID], onUpdate: Restrict, map: "bestellung_ibfk_2")
+
+  @@index([FK_Warenkorb_ID], map: "FK_Warenkorb_ID")
+}
+
+model konto {
+  PK_Konto_ID   Int           @id @default(autoincrement())
+  Vorname       String        @db.VarChar(50)
+  Nachname      String        @db.VarChar(50)
+  Telefonnummer String        @db.VarChar(15)
+  EMail         String        @db.VarChar(100)
+  Passwort      String        @db.VarChar(255)
+  Adresse       String        @db.VarChar(255)
+  konto_rolle   konto_rolle[]
+  warenkorb     warenkorb[]
+}
+
+model produkt {
+  PK_Produkt_ID      Int                  @id @default(autoincrement())
+  Bezeichnung        String               @db.VarChar(50)
+  Beschreibung       String               @db.VarChar(255)
+  Preis              Decimal              @db.Decimal(4, 2)
+  IstPrivat          Boolean
+  FK_Produktart_ID   Int
+  produktart         produktart           @relation(fields: [FK_Produktart_ID], references: [PK_Produktart_ID], onUpdate: Restrict, map: "produkt_ibfk_1")
+  warenkorb_produkte warenkorb_produkte[]
+
+  @@index([FK_Produktart_ID], map: "FK_Produktart_ID")
+}
+
+model produktart {
+  PK_Produktart_ID Int       @id @default(autoincrement())
+  Bezeichnung      String    @db.VarChar(30)
+  produkt          produkt[]
+}
+
+model berechtigung {
+  PK_Berechtigung_ID Int                  @id @default(autoincrement())
+  Bezeichnung        String               @db.VarChar(100)
+  Beschreibung       String               @db.VarChar(255)
+  rolle_berechtigung rolle_berechtigung[]
+}
+
+model konto_rolle {
+  PK_Konto_Rolle_ID Int   @id @default(autoincrement())
+  FK_Konto_ID       Int
+  FK_Rolle_ID       Int
+  konto             konto @relation(fields: [FK_Konto_ID], references: [PK_Konto_ID], onUpdate: Restrict, map: "konto_rolle_ibfk_1")
+  rolle             rolle @relation(fields: [FK_Rolle_ID], references: [PK_Rolle_ID], onUpdate: Restrict, map: "konto_rolle_ibfk_2")
+
+  @@index([FK_Konto_ID], map: "FK_Konto_ID")
+  @@index([FK_Rolle_ID], map: "FK_Rolle_ID")
+}
+
+model rolle {
+  PK_Rolle_ID        Int                  @id @default(autoincrement())
+  Bezeichnung        String               @db.VarChar(30)
+  konto_rolle        konto_rolle[]
+  rolle_berechtigung rolle_berechtigung[]
+}
+
+model rolle_berechtigung {
+  PK_Rolle_Berechtigung_ID Int          @id @default(autoincrement())
+  FK_Rolle_ID              Int
+  FK_Berechtigung_ID       Int
+  berechtigung             berechtigung @relation(fields: [FK_Berechtigung_ID], references: [PK_Berechtigung_ID], onUpdate: Restrict, map: "rolle_berechtigung_ibfk_1")
+  rolle                    rolle        @relation(fields: [FK_Rolle_ID], references: [PK_Rolle_ID], onUpdate: Restrict, map: "rolle_berechtigung_ibfk_2")
+
+  @@index([FK_Berechtigung_ID], map: "FK_Berechtigung_ID")
+  @@index([FK_Rolle_ID], map: "FK_Rolle_ID")
+}
+
+model warenkorb {
+  PK_Warenkorb_ID    Int                  @id @default(autoincrement())
+  FK_Konto_ID        Int
+  PayedFor           Boolean              @default(false)
+  bestellung         bestellung[]
+  konto              konto                @relation(fields: [FK_Konto_ID], references: [PK_Konto_ID], onUpdate: Restrict, map: "warenkorb_ibfk_1")
+  warenkorb_produkte warenkorb_produkte[]
+
+  @@index([FK_Konto_ID], map: "FK_Konto_ID")
+}
+
+model warenkorb_produkte {
+  PK_Warenkorb_Produkte_ID Int       @id @default(autoincrement())
+  FK_Warenkorb_ID          Int
+  FK_Produkt_ID            Int
+  Anzahl_Produkt           Int?      @default(1)
+  warenkorb                warenkorb @relation(fields: [FK_Warenkorb_ID], references: [PK_Warenkorb_ID], onUpdate: Restrict, map: "warenkorb_produkte_ibfk_1")
+  produkt                  produkt   @relation(fields: [FK_Produkt_ID], references: [PK_Produkt_ID], onUpdate: Restrict, map: "warenkorb_produkte_ibfk_2")
+
+  @@index([FK_Produkt_ID], map: "FK_Produkt_ID")
+  @@index([FK_Warenkorb_ID], map: "FK_Warenkorb_ID")
+}
+
+enum bestellung_Status {
+  Payment_completed @map("Payment completed")
+  Cancelled
+  Delievered
+}
